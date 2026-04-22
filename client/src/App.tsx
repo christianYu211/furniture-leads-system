@@ -1,12 +1,43 @@
 import { useEffect, useState } from 'react'
 import axios from 'axios'
 
+type LeadStatus = 'NEW' | 'CONTACTED' | 'IN_PROGRESS' | 'CONVERTED' | 'LOST'
+
 interface Lead {
   id: string
   platform: string
   nickname: string
   score: number
-  status: string
+  status: LeadStatus
+}
+
+const styles = {
+  container: {
+    padding: '20px',
+    fontFamily: 'sans-serif'
+  },
+  table: {
+    width: '100%',
+    borderCollapse: 'collapse' as const,
+    border: '1px solid #ddd'
+  },
+  th: {
+    backgroundColor: '#f4f4f4',
+    border: '1px solid #ddd',
+    padding: '12px 8px',
+    textAlign: 'left' as const
+  },
+  td: {
+    border: '1px solid #ddd',
+    padding: '12px 8px'
+  },
+  error: {
+    color: 'red',
+    padding: '10px',
+    border: '1px solid red',
+    borderRadius: '4px',
+    marginBottom: '10px'
+  }
 }
 
 function App() {
@@ -17,12 +48,13 @@ function App() {
   useEffect(() => {
     const fetchLeads = async () => {
       try {
-        const response = await axios.get('http://localhost:3001/api/leads')
+        const response = await axios.get<Lead[]>('http://localhost:3001/api/leads')
         setLeads(response.data)
         setLoading(false)
-      } catch (err) {
+      } catch (err: any) {
         console.error('Error fetching leads:', err)
-        setError('Failed to fetch leads')
+        const errorMessage = err.response?.data?.error || err.message || 'Failed to fetch leads'
+        setError(errorMessage)
         setLoading(false)
       }
     }
@@ -30,30 +62,36 @@ function App() {
     fetchLeads()
   }, [])
 
-  if (loading) return <div>Loading...</div>
-  if (error) return <div>Error: {error}</div>
+  if (loading) return <div style={styles.container}>Loading...</div>
 
   return (
-    <div style={{ padding: '20px' }}>
-      <h1>Furniture Leads</h1>
-      <table style={{ width: '100%', borderCollapse: 'collapse', border: '1px solid #ddd' }}>
+    <div style={styles.container}>
+      <h1>Furniture Leads Management</h1>
+      {error && <div style={styles.error}>Error: {error}</div>}
+      <table style={styles.table}>
         <thead>
-          <tr style={{ backgroundColor: '#f4f4f4' }}>
-            <th style={{ border: '1px solid #ddd', padding: '8px', textAlign: 'left' }}>Platform</th>
-            <th style={{ border: '1px solid #ddd', padding: '8px', textAlign: 'left' }}>Nickname</th>
-            <th style={{ border: '1px solid #ddd', padding: '8px', textAlign: 'left' }}>Score</th>
-            <th style={{ border: '1px solid #ddd', padding: '8px', textAlign: 'left' }}>Status</th>
+          <tr>
+            <th style={styles.th}>Platform</th>
+            <th style={styles.th}>Nickname</th>
+            <th style={styles.th}>Score</th>
+            <th style={styles.th}>Status</th>
           </tr>
         </thead>
         <tbody>
-          {leads.map((lead) => (
-            <tr key={lead.id}>
-              <td style={{ border: '1px solid #ddd', padding: '8px' }}>{lead.platform}</td>
-              <td style={{ border: '1px solid #ddd', padding: '8px' }}>{lead.nickname}</td>
-              <td style={{ border: '1px solid #ddd', padding: '8px' }}>{lead.score}</td>
-              <td style={{ border: '1px solid #ddd', padding: '8px' }}>{lead.status}</td>
+          {leads.length > 0 ? (
+            leads.map((lead) => (
+              <tr key={lead.id}>
+                <td style={styles.td}>{lead.platform}</td>
+                <td style={styles.td}>{lead.nickname}</td>
+                <td style={styles.td}>{lead.score}</td>
+                <td style={styles.td}>{lead.status}</td>
+              </tr>
+            ))
+          ) : (
+            <tr>
+              <td colSpan={4} style={{ ...styles.td, textAlign: 'center' }}>No leads found</td>
             </tr>
-          ))}
+          )}
         </tbody>
       </table>
     </div>
