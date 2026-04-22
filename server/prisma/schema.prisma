@@ -1,0 +1,19 @@
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Lead {
+  id           String   @id @default(uuid())
+  platform     String
+  externalId   String?
+  nickname     String
+  intentScore  Int      @default(0)
+  tags         String   @default("[]")
+  status       String   @default("NEW")
+  createdAt    DateTime @default(now())
+}
