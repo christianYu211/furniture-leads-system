@@ -1,32 +1,43 @@
-import express from 'express';
+import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from './db';
 
 dotenv.config();
 
 const app = express();
-const prisma = new PrismaClient();
 const port = process.env.PORT || 3001;
+
+// Simple Request Logger
+app.use((req, res, next) => {
+  console.log(`[${new Date().toISOString()}] ${req.method} ${req.url}`);
+  next();
+});
 
 app.use(cors());
 app.use(express.json());
 
 // GET /api/leads: fetch all leads
-app.get('/api/leads', async (req, res) => {
+app.get('/api/leads', async (req, res, next) => {
   try {
     const leads = await prisma.lead.findMany({
       orderBy: { createdAt: 'desc' },
     });
     res.json(leads);
   } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch leads' });
+    next(error);
   }
 });
 
 // POST /api/leads: create a new lead
-app.post('/api/leads', async (req, res) => {
+app.post('/api/leads', async (req, res, next) => {
   const { platform, externalId, nickname, intentScore, tags, status } = req.body;
+
+  // Basic Validation
+  if (!platform || !nickname) {
+    return res.status(400).json({ error: 'Platform and nickname are required' });
+  }
+
   try {
     const lead = await prisma.lead.create({
       data: {
@@ -40,8 +51,16 @@ app.post('/api/leads', async (req, res) => {
     });
     res.status(201).json(lead);
   } catch (error) {
-    res.status(500).json({ error: 'Failed to create lead' });
+    next(error);
   }
+});
+
+// Global Error Handling Middleware
+app.use((err: any, req: Request, res: Response, next: NextFunction) => {
+  console.error(`[${new Date().toISOString()}] Error:`, err);
+  res.status(err.status || 500).json({
+    error: err.message || 'Internal Server Error',
+  });
 });
 
 app.listen(port, () => {
