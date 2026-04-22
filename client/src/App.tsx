@@ -7,7 +7,7 @@ interface Lead {
   id: string
   platform: string
   nickname: string
-  score: number
+  intentScore: number
   status: LeadStatus
 }
 
@@ -73,7 +73,7 @@ function App() {
           <tr>
             <th style={styles.th}>Platform</th>
             <th style={styles.th}>Nickname</th>
-            <th style={styles.th}>Score</th>
+            <th style={styles.th}>Intent Score</th>
             <th style={styles.th}>Status</th>
           </tr>
         </thead>
@@ -83,7 +83,7 @@ function App() {
               <tr key={lead.id}>
                 <td style={styles.td}>{lead.platform}</td>
                 <td style={styles.td}>{lead.nickname}</td>
-                <td style={styles.td}>{lead.score}</td>
+                <td style={styles.td}>{lead.intentScore}</td>
                 <td style={styles.td}>{lead.status}</td>
               </tr>
             ))
