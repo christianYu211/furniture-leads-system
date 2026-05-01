@@ -18,23 +18,57 @@ function App() {
   const [leads, setLeads] = useState<Lead[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [isSimulating, setIsSimulating] = useState(false)
+  const [successMsg, setSuccessMsg] = useState<string | null>(null)
+
+  const fetchLeads = async () => {
+    try {
+      const response = await axios.get<Lead[]>('http://localhost:3001/api/leads')
+      setLeads(response.data)
+      setLoading(false)
+    } catch (err: any) {
+      console.error('Error fetching leads:', err)
+      const errorMessage = err.response?.data?.error || err.message || 'Failed to fetch leads'
+      setError(errorMessage)
+      setLoading(false)
+    }
+  }
 
   useEffect(() => {
-    const fetchLeads = async () => {
-      try {
-        const response = await axios.get<Lead[]>('http://localhost:3001/api/leads')
-        setLeads(response.data)
-        setLoading(false)
-      } catch (err: any) {
-        console.error('Error fetching leads:', err)
-        const errorMessage = err.response?.data?.error || err.message || 'Failed to fetch leads'
-        setError(errorMessage)
-        setLoading(false)
-      }
-    }
-
     fetchLeads()
   }, [])
+
+  const handleSimulate = async (templateText: string) => {
+    setIsSimulating(true)
+    
+    // Artificial delay for "AI Analysis" feel
+    await new Promise(resolve => setTimeout(resolve, 1500))
+
+    try {
+      await axios.post('http://localhost:3001/api/leads/simulate', { 
+        text: templateText, 
+        platform: 'Xiaohongshu' 
+      })
+      
+      await fetchLeads()
+      setIsModalOpen(false)
+      setSuccessMsg('Simulation successful! New lead captured.')
+      setTimeout(() => setSuccessMsg(null), 3000)
+    } catch (err: any) {
+      console.error('Simulation error:', err)
+      setError('Simulation failed. Please try again.')
+    } finally {
+      setIsSimulating(false)
+    }
+  }
+
+  const templates = [
+    "泛咨询: 这个沙发叫什么?",
+    "价格敏感: 中古风餐边柜多少钱?",
+    "深度意向: 周末想去上海门店看实物",
+    "杂讯: 还没发货吗?"
+  ]
 
   const getStatusClass = (status: string) => {
     switch (status) {
@@ -78,9 +112,17 @@ function App() {
 
   return (
     <div className="app-container">
+      {successMsg && <div className="success-toast">{successMsg}</div>}
+
       <header className="header">
         <h1>Furniture Leads Management</h1>
         <p className="subtitle">High-intent social media leads for custom furniture</p>
+        <button 
+          className="simulate-btn"
+          onClick={() => setIsModalOpen(true)}
+        >
+          Simulate Capture
+        </button>
       </header>
 
       {error && <div className="error-msg">Error: {error}</div>}
@@ -128,6 +170,33 @@ function App() {
           <div className="no-leads">No leads found</div>
         )}
       </div>
+
+      {isModalOpen && (
+        <div className="modal-overlay">
+          <div className="modal-content">
+            <h2>Simulate Lead Capture</h2>
+            <div className="template-grid">
+              {templates.map((template, idx) => (
+                <button
+                  key={idx}
+                  className="template-btn"
+                  onClick={() => handleSimulate(template)}
+                  disabled={isSimulating}
+                >
+                  {isSimulating ? "AI Analyzing..." : template}
+                </button>
+              ))}
+            </div>
+            <button 
+              className="close-btn"
+              onClick={() => setIsModalOpen(false)}
+              disabled={isSimulating}
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
