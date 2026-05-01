@@ -12,6 +12,7 @@ interface Lead {
   tags: string
   status: string
   createdAt: string
+  sourceUrl?: string
 }
 
 function App() {
@@ -19,9 +20,17 @@ function App() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
+  const [isSourcingOpen, setIsSourcingOpen] = useState(false)
   const [isSimulating, setIsSimulating] = useState(false)
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
   const [newlyAddedId, setNewlyAddedId] = useState<string | null>(null)
+
+  // Sourcing Workspace states
+  const [rawText, setRawText] = useState('')
+  const [sourceUrlInput, setSourceUrlInput] = useState('')
+  const [parsedLeads, setParsedLeads] = useState<any[]>([])
+  const [isAnalyzing, setIsAnalyzing] = useState(false)
+  const [isSaving, setIsSaving] = useState(false)
 
   const fetchLeads = async (highlightNew = false) => {
     try {
@@ -72,6 +81,43 @@ function App() {
       setError('Simulation failed. Please try again.')
     } finally {
       setIsSimulating(false)
+    }
+  }
+
+  const handleAnalyze = async () => {
+    if (!rawText.trim()) return
+    setIsAnalyzing(true)
+    try {
+      const response = await axios.post('http://localhost:3001/api/leads/parse', { text: rawText })
+      setParsedLeads(response.data)
+    } catch (err: any) {
+      console.error('Analysis error:', err)
+      setError('Analysis failed.')
+    } finally {
+      setIsAnalyzing(false)
+    }
+  }
+
+  const handleSaveBulk = async () => {
+    if (parsedLeads.length === 0) return
+    setIsSaving(true)
+    try {
+      await axios.post('http://localhost:3001/api/leads/bulk', {
+        leads: parsedLeads,
+        sourceUrl: sourceUrlInput
+      })
+      await fetchLeads(true)
+      setIsSourcingOpen(false)
+      setRawText('')
+      setSourceUrlInput('')
+      setParsedLeads([])
+      setSuccessMsg(`Successfully saved ${parsedLeads.length} leads!`)
+      setTimeout(() => setSuccessMsg(null), 3000)
+    } catch (err: any) {
+      console.error('Save bulk error:', err)
+      setError('Failed to save leads.')
+    } finally {
+      setIsSaving(false)
     }
   }
 
@@ -129,12 +175,20 @@ function App() {
       <header className="header">
         <h1>Furniture Leads Management</h1>
         <p className="subtitle">High-intent social media leads for custom furniture</p>
-        <button 
-          className="simulate-btn"
-          onClick={() => setIsModalOpen(true)}
-        >
-          Simulate Capture
-        </button>
+        <div className="header-actions">
+          <button 
+            className="smart-sourcing-btn"
+            onClick={() => setIsSourcingOpen(true)}
+          >
+            Smart Sourcing
+          </button>
+          <button 
+            className="simulate-btn"
+            onClick={() => setIsModalOpen(true)}
+          >
+            Simulate Capture
+          </button>
+        </div>
       </header>
 
       {error && <div className="error-msg">Error: {error}</div>}
@@ -178,6 +232,16 @@ function App() {
               
               <div className="lead-footer">
                 <span className="created-at">{formatDate(lead.createdAt)}</span>
+                {lead.sourceUrl && (
+                  <a 
+                    href={lead.sourceUrl} 
+                    target="_blank" 
+                    rel="noopener noreferrer" 
+                    className="source-link"
+                  >
+                    Open in Platform
+                  </a>
+                )}
               </div>
             </div>
           ))
@@ -214,6 +278,73 @@ function App() {
             >
               Cancel
             </button>
+          </div>
+        </div>
+      )}
+
+      {isSourcingOpen && (
+        <div className="modal-overlay">
+          <div className="sourcing-workspace">
+            <div className="workspace-header">
+              <h2>Smart Sourcing Workspace</h2>
+              <button className="close-workspace" onClick={() => setIsSourcingOpen(false)}>×</button>
+            </div>
+            
+            <div className="workspace-body">
+              <div className="input-section">
+                <label>Raw Text Input (Paste comments, chat logs, etc.)</label>
+                <textarea 
+                  value={rawText}
+                  onChange={(e) => setRawText(e.target.value)}
+                  placeholder="Paste text here..."
+                  rows={10}
+                />
+                
+                <label>Source URL (Optional)</label>
+                <input 
+                  type="text"
+                  value={sourceUrlInput}
+                  onChange={(e) => setSourceUrlInput(e.target.value)}
+                  placeholder="https://xiaohongshu.com/..."
+                />
+
+                <button 
+                  className="analyze-btn" 
+                  onClick={handleAnalyze}
+                  disabled={isAnalyzing || !rawText.trim()}
+                >
+                  {isAnalyzing ? 'Analyzing...' : 'Analyze'}
+                </button>
+              </div>
+
+              {parsedLeads.length > 0 && (
+                <div className="preview-section">
+                  <h3>Found {parsedLeads.length} Potential Leads</h3>
+                  <div className="parsed-leads-list">
+                    {parsedLeads.map((lead, idx) => (
+                      <div key={idx} className="parsed-lead-item">
+                        <div className="parsed-lead-main">
+                          <span className="parsed-nickname">{lead.nickname}</span>
+                          <span className="parsed-score">{lead.intentScore}</span>
+                        </div>
+                        <div className="parsed-tags">
+                          {lead.tags.map((tag: string, i: number) => (
+                            <span key={i} className="mini-tag">{tag}</span>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <button 
+                    className="save-bulk-btn" 
+                    onClick={handleSaveBulk}
+                    disabled={isSaving}
+                  >
+                    {isSaving ? 'Saving...' : 'Confirm and Save All'}
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}
