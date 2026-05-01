@@ -2,6 +2,7 @@ import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import { prisma } from './db';
+import { analyzeText } from './simulator';
 
 dotenv.config();
 
@@ -47,6 +48,31 @@ app.post('/api/leads', async (req, res, next) => {
         intentScore: intentScore || 0,
         tags: tags || '[]',
         status: status || 'NEW',
+      },
+    });
+    res.status(201).json(lead);
+  } catch (error) {
+    next(error);
+  }
+});
+
+// POST /api/leads/simulate: simulate a new lead from text
+app.post('/api/leads/simulate', async (req, res, next) => {
+  const { text, platform } = req.body;
+
+  if (!text) {
+    return res.status(400).json({ error: 'Text is required' });
+  }
+
+  try {
+    const analysis = analyzeText(text);
+    const lead = await prisma.lead.create({
+      data: {
+        platform: platform || 'SIMULATOR',
+        nickname: analysis.nickname,
+        intentScore: analysis.intentScore,
+        tags: JSON.stringify(analysis.tags),
+        status: 'NEW',
       },
     });
     res.status(201).json(lead);
