@@ -30,6 +30,54 @@ app.get('/api/leads', async (req, res, next) => {
   }
 });
 
+// GET /api/leads/stats: fetch statistics about leads
+app.get('/api/leads/stats', async (req, res, next) => {
+  try {
+    const leads = await prisma.lead.findMany();
+
+    const platformCounts: Record<string, number> = {};
+    const statusCounts: Record<string, number> = {};
+    const styleCounts: Record<string, number> = {};
+    let totalIntentScore = 0;
+
+    leads.forEach((lead) => {
+      // Platform counts
+      platformCounts[lead.platform] = (platformCounts[lead.platform] || 0) + 1;
+
+      // Status counts
+      statusCounts[lead.status] = (statusCounts[lead.status] || 0) + 1;
+
+      // Intent score
+      totalIntentScore += lead.intentScore;
+
+      // Style counts (tags)
+      try {
+        const tags = JSON.parse(lead.tags);
+        if (Array.isArray(tags)) {
+          tags.forEach((tag: string) => {
+            styleCounts[tag] = (styleCounts[tag] || 0) + 1;
+          });
+        }
+      } catch (e) {
+        console.error(`Failed to parse tags for lead ${lead.id}:`, lead.tags);
+      }
+    });
+
+    const totalLeads = leads.length;
+    const averageIntentScore = totalLeads > 0 ? totalIntentScore / totalLeads : 0;
+
+    res.json({
+      totalLeads,
+      averageIntentScore: parseFloat(averageIntentScore.toFixed(2)),
+      platformCounts,
+      statusCounts,
+      styleCounts,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
 // POST /api/leads: create a new lead
 app.post('/api/leads', async (req, res, next) => {
   const { platform, externalId, nickname, intentScore, tags, status } = req.body;
