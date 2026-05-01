@@ -167,6 +167,50 @@ app.post('/api/leads/bulk', async (req, res, next) => {
   }
 });
 
+// PATCH /api/leads/:id: update a lead
+app.patch('/api/leads/:id', async (req, res, next) => {
+  const { id } = req.params;
+  const { status, intentScore, newNote } = req.body;
+
+  try {
+    const lead = await prisma.lead.findUnique({
+      where: { id },
+    });
+
+    if (!lead) {
+      return res.status(404).json({ error: 'Lead not found' });
+    }
+
+    const updateData: any = {};
+    if (status !== undefined) updateData.status = status;
+    if (intentScore !== undefined) updateData.intentScore = intentScore;
+
+    if (newNote) {
+      let notes = [];
+      try {
+        notes = JSON.parse(lead.notes || '[]');
+        if (!Array.isArray(notes)) notes = [];
+      } catch (e) {
+        notes = [];
+      }
+      notes.push({
+        text: newNote,
+        createdAt: new Date().toISOString(),
+      });
+      updateData.notes = JSON.stringify(notes);
+    }
+
+    const updatedLead = await prisma.lead.update({
+      where: { id },
+      data: updateData,
+    });
+
+    res.json(updatedLead);
+  } catch (error) {
+    next(error);
+  }
+});
+
 // Global Error Handling Middleware
 app.use((err: any, req: Request, res: Response, next: NextFunction) => {
   console.error(`[${new Date().toISOString()}] Error:`, err);
