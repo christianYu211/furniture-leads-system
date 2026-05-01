@@ -12,6 +12,7 @@ interface Lead {
   tags: string
   status: string
   createdAt: string
+  notes?: string
   sourceUrl?: string
   rawContent?: string
 }
@@ -27,6 +28,11 @@ function App() {
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
   const [newlyAddedId, setNewlyAddedId] = useState<string | null>(null)
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null)
+
+  const updateLead = (updatedLead: Lead) => {
+    setLeads(prev => prev.map(l => l.id === updatedLead.id ? updatedLead : l))
+    setSelectedLead(updatedLead)
+  }
 
   // Sourcing Workspace states
   const [rawText, setRawText] = useState('')
@@ -285,6 +291,7 @@ function App() {
         <LeadDetailSidebar 
           lead={selectedLead} 
           onClose={() => setSelectedLead(null)} 
+          onUpdate={updateLead}
         />
       )}
 
@@ -390,9 +397,57 @@ function App() {
   )
 }
 
-function LeadDetailSidebar({ lead, onClose }: { lead: Lead, onClose: () => void }) {
+function LeadDetailSidebar({ lead, onClose, onUpdate }: { lead: Lead, onClose: () => void, onUpdate: (lead: Lead) => void }) {
+  const [newNote, setNewNote] = useState('')
+  const [isUpdating, setIsUpdating] = useState(false)
+
   const keywords = ["沙发", "价格", "多少钱", "门店", "看实物", "发货", "餐边柜", "中古风", "想买", "链接"]
   const foundKeywords = keywords.filter(k => lead.rawContent?.includes(k))
+
+  const handleStatusChange = async (newStatus: string) => {
+    setIsUpdating(true)
+    try {
+      const response = await axios.patch(`http://localhost:3001/api/leads/${lead.id}`, { status: newStatus })
+      onUpdate(response.data)
+    } catch (err) {
+      console.error('Error updating status:', err)
+    } finally {
+      setIsUpdating(false)
+    }
+  }
+
+  const handleAddNote = async () => {
+    if (!newNote.trim()) return
+    setIsUpdating(true)
+    try {
+      const response = await axios.patch(`http://localhost:3001/api/leads/${lead.id}`, { newNote })
+      onUpdate(response.data)
+      setNewNote('')
+    } catch (err) {
+      console.error('Error adding note:', err)
+    } finally {
+      setIsUpdating(false)
+    }
+  }
+
+  const parseNotes = (notesJson?: string) => {
+    try {
+      return JSON.parse(notesJson || '[]') as { text: string, createdAt: string }[]
+    } catch (e) {
+      return []
+    }
+  }
+
+  const notes = parseNotes(lead.notes)
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('zh-CN', {
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit'
+    })
+  }
 
   return (
     <div className="sidebar-overlay" onClick={onClose}>
@@ -416,6 +471,22 @@ function LeadDetailSidebar({ lead, onClose }: { lead: Lead, onClose: () => void 
         </div>
 
         <div className="sidebar-scrollable">
+          <div className="sidebar-section">
+            <h4 className="section-title">Status Management</h4>
+            <select 
+              className="status-select" 
+              value={lead.status} 
+              onChange={(e) => handleStatusChange(e.target.value)}
+              disabled={isUpdating}
+            >
+              <option value="NEW">NEW</option>
+              <option value="CONTACTED">CONTACTED</option>
+              <option value="IN_PROGRESS">IN_PROGRESS</option>
+              <option value="CONVERTED">CONVERTED</option>
+              <option value="LOST">LOST</option>
+            </select>
+          </div>
+
           <div className="sidebar-section">
             <h4 className="section-title">Conversation Evidence</h4>
             <div className="evidence-bubble">
@@ -444,6 +515,42 @@ function LeadDetailSidebar({ lead, onClose }: { lead: Lead, onClose: () => void 
                     ))}
                   </div>
                 </div>
+              )}
+            </div>
+          </div>
+
+          <div className="sidebar-section">
+            <h4 className="section-title">Internal Notes</h4>
+            <div className="notes-input-group">
+              <textarea 
+                className="note-textarea"
+                placeholder="Add a follow-up note..."
+                value={newNote}
+                onChange={(e) => setNewNote(e.target.value)}
+                disabled={isUpdating}
+              />
+              <button 
+                className="add-note-btn"
+                onClick={handleAddNote}
+                disabled={isUpdating || !newNote.trim()}
+              >
+                Add Note
+              </button>
+            </div>
+
+            <div className="notes-timeline">
+              {notes.length > 0 ? (
+                notes.slice().reverse().map((note, idx) => (
+                  <div key={idx} className="timeline-item">
+                    <div className="timeline-dot"></div>
+                    <div className="timeline-content">
+                      <p className="note-text">{note.text}</p>
+                      <span className="note-date">{formatDate(note.createdAt)}</span>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <p className="no-notes">No notes yet.</p>
               )}
             </div>
           </div>
