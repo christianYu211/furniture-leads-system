@@ -13,6 +13,7 @@ interface Lead {
   status: string
   createdAt: string
   sourceUrl?: string
+  rawContent?: string
 }
 
 function App() {
@@ -25,6 +26,7 @@ function App() {
   const [isSimulating, setIsSimulating] = useState(false)
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
   const [newlyAddedId, setNewlyAddedId] = useState<string | null>(null)
+  const [selectedLead, setSelectedLead] = useState<Lead | null>(null)
 
   // Sourcing Workspace states
   const [rawText, setRawText] = useState('')
@@ -138,8 +140,17 @@ function App() {
     }
   }
 
-  const getPlatformColor = (platform: string) => {
-    return platform === '小红书' ? '#ff2442' : '#fe2c55' // Red for XHS, TikTok Red for Douyin
+  const getPlatformIcon = (url?: string, platform?: string) => {
+    const p = platform?.toLowerCase() || ""
+    const u = url?.toLowerCase() || ""
+    
+    if (p.includes("xiaohongshu") || p.includes("小红书") || u.includes("xiaohongshu.com") || u.includes("xhslink.com")) {
+      return <span className="platform-icon xhs-icon">R</span>
+    }
+    if (p.includes("douyin") || p.includes("抖音") || u.includes("douyin.com")) {
+      return <span className="platform-icon douyin-icon">d</span>
+    }
+    return <span className="platform-icon generic-icon">#</span>
   }
 
   const getIntentColor = (score: number) => {
@@ -216,14 +227,12 @@ function App() {
             leads.map((lead) => (
               <div 
                 key={lead.id} 
-                className={`lead-card ${newlyAddedId === lead.id ? 'new-lead' : ''}`}
+                className={`lead-card ${newlyAddedId === lead.id ? 'new-lead' : ''} ${selectedLead?.id === lead.id ? 'selected-card' : ''}`}
+                onClick={() => setSelectedLead(lead)}
               >
                 <div className="lead-header">
                   <div className="platform-info">
-                    <span 
-                      className="platform-dot" 
-                      style={{ backgroundColor: getPlatformColor(lead.platform) }}
-                    ></span>
+                    {getPlatformIcon(lead.sourceUrl, lead.platform)}
                     <span className="platform-name">{lead.platform}</span>
                   </div>
                   <div 
@@ -256,8 +265,9 @@ function App() {
                       target="_blank" 
                       rel="noopener noreferrer" 
                       className="source-link"
+                      onClick={(e) => e.stopPropagation()}
                     >
-                      Open in Platform
+                      Open Link
                     </a>
                   )}
                 </div>
@@ -269,6 +279,13 @@ function App() {
         </div>
       ) : (
         <Dashboard />
+      )}
+
+      {selectedLead && (
+        <LeadDetailSidebar 
+          lead={selectedLead} 
+          onClose={() => setSelectedLead(null)} 
+        />
       )}
 
       {isModalOpen && (
@@ -369,6 +386,81 @@ function App() {
           </div>
         </div>
       )}
+    </div>
+  )
+}
+
+function LeadDetailSidebar({ lead, onClose }: { lead: Lead, onClose: () => void }) {
+  const keywords = ["沙发", "价格", "多少钱", "门店", "看实物", "发货", "餐边柜", "中古风", "想买", "链接"]
+  const foundKeywords = keywords.filter(k => lead.rawContent?.includes(k))
+
+  return (
+    <div className="sidebar-overlay" onClick={onClose}>
+      <div className="sidebar-content" onClick={(e) => e.stopPropagation()}>
+        <button className="sidebar-close" onClick={onClose}>×</button>
+        
+        <div className="sidebar-header">
+          <h2>Lead Details</h2>
+          <div className="sidebar-lead-profile">
+            <div className="profile-avatar">
+              {lead.nickname.charAt(0)}
+            </div>
+            <div className="profile-info">
+              <h3>{lead.nickname}</h3>
+              <div className="platform-tag">
+                <span className="platform-dot" style={{ backgroundColor: lead.platform === '小红书' ? '#ff2442' : '#fe2c55' }}></span>
+                {lead.platform}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="sidebar-scrollable">
+          <div className="sidebar-section">
+            <h4 className="section-title">Conversation Evidence</h4>
+            <div className="evidence-bubble">
+              <p>{lead.rawContent || "No original content available."}</p>
+            </div>
+          </div>
+
+          <div className="sidebar-section">
+            <h4 className="section-title">AI Insights</h4>
+            <div className="insights-card">
+              <div className="insight-row">
+                <span className="insight-label">Intent Score</span>
+                <span className="insight-value score-high">{lead.intentScore} / 100</span>
+              </div>
+              <div className="insight-explanation">
+                {lead.intentScore > 80 
+                  ? "Highly likely to convert. Expressed direct interest in purchasing or visiting."
+                  : "Moderate interest. Asking clarifying questions about products."}
+              </div>
+              {foundKeywords.length > 0 && (
+                <div className="detected-keywords">
+                  <p className="mini-label">Detected Keywords</p>
+                  <div className="keyword-chips">
+                    {foundKeywords.map(k => (
+                      <span key={k} className="keyword-chip">{k}</span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="sidebar-section">
+            <h4 className="section-title">Source</h4>
+            {lead.sourceUrl ? (
+              <a href={lead.sourceUrl} target="_blank" rel="noopener noreferrer" className="sidebar-source-link">
+                View Original Post on {lead.platform}
+                <span className="external-icon">↗</span>
+              </a>
+            ) : (
+              <p className="no-source">No source URL provided.</p>
+            )}
+          </div>
+        </div>
+      </div>
     </div>
   )
 }
