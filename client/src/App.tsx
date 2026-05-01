@@ -83,11 +83,11 @@ function App() {
       
       await fetchLeads(true)
       setIsModalOpen(false)
-      setSuccessMsg('Simulation successful! New lead captured.')
+      setSuccessMsg('模拟成功！已捕获新线索。')
       setTimeout(() => setSuccessMsg(null), 3000)
     } catch (err: any) {
       console.error('Simulation error:', err)
-      setError('Simulation failed. Please try again.')
+      setError('模拟失败，请重试。')
     } finally {
       setIsSimulating(false)
     }
@@ -101,7 +101,7 @@ function App() {
       setParsedLeads(response.data)
     } catch (err: any) {
       console.error('Analysis error:', err)
-      setError('Analysis failed.')
+      setError('分析失败。')
     } finally {
       setIsAnalyzing(false)
     }
@@ -120,11 +120,11 @@ function App() {
       setRawText('')
       setSourceUrlInput('')
       setParsedLeads([])
-      setSuccessMsg(`Successfully saved ${parsedLeads.length} leads!`)
+      setSuccessMsg(`成功保存 ${parsedLeads.length} 条线索！`)
       setTimeout(() => setSuccessMsg(null), 3000)
     } catch (err: any) {
       console.error('Save bulk error:', err)
-      setError('Failed to save leads.')
+      setError('保存线索失败。')
     } finally {
       setIsSaving(false)
     }
@@ -141,8 +141,21 @@ function App() {
     switch (status) {
       case 'NEW': return 'status-new'
       case 'CONTACTED': return 'status-contacted'
-      case 'INTERESTED': return 'status-interested'
-      default: return 'status-interested'
+      case 'IN_PROGRESS': return 'status-in-progress'
+      case 'CONVERTED': return 'status-converted'
+      case 'LOST': return 'status-lost'
+      default: return 'status-new'
+    }
+  }
+
+  const getStatusLabel = (status: string) => {
+    switch (status) {
+      case 'NEW': return '新线索'
+      case 'CONTACTED': return '已联系'
+      case 'IN_PROGRESS': return '跟进中'
+      case 'CONVERTED': return '已成交'
+      case 'LOST': return '已流失'
+      default: return status
     }
   }
 
@@ -184,28 +197,28 @@ function App() {
     })
   }
 
-  if (loading) return <div className="loading">Loading...</div>
+  if (loading) return <div className="loading">加载中...</div>
 
   return (
     <div className="app-container">
       {successMsg && <div className="success-toast">{successMsg}</div>}
 
       <header className="header">
-        <h1>Furniture Leads Management</h1>
-        <p className="subtitle">High-intent social media leads for custom furniture</p>
+        <h1>家具线索管理系统</h1>
+        <p className="subtitle">高意向社交媒体定制家具线索抓取</p>
         
         <nav className="view-toggle">
           <button 
             className={`toggle-btn ${view === 'leads' ? 'active' : ''}`}
             onClick={() => setView('leads')}
           >
-            Leads
+            线索列表
           </button>
           <button 
             className={`toggle-btn ${view === 'dashboard' ? 'active' : ''}`}
             onClick={() => setView('dashboard')}
           >
-            Dashboard
+            数据看板
           </button>
         </nav>
 
@@ -214,18 +227,18 @@ function App() {
             className="smart-sourcing-btn"
             onClick={() => setIsSourcingOpen(true)}
           >
-            Smart Sourcing
+            智能采集
           </button>
           <button 
             className="simulate-btn"
             onClick={() => setIsModalOpen(true)}
           >
-            Simulate Capture
+            模拟抓取
           </button>
         </div>
       </header>
 
-      {error && <div className="error-msg">Error: {error}</div>}
+      {error && <div className="error-msg">错误: {error}</div>}
       
       {view === 'leads' ? (
         <div className="lead-grid">
@@ -259,7 +272,7 @@ function App() {
                   </div>
 
                   <div className={`status-pill ${getStatusClass(lead.status)}`}>
-                    {lead.status}
+                    {getStatusLabel(lead.status)}
                   </div>
                 </div>
                 
@@ -273,14 +286,14 @@ function App() {
                       className="source-link"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      Open Link
+                      打开链接
                     </a>
                   )}
                 </div>
               </div>
             ))
           ) : (
-            <div className="no-leads">No leads found</div>
+            <div className="no-leads">未找到线索</div>
           )}
         </div>
       ) : (
@@ -298,7 +311,7 @@ function App() {
       {isModalOpen && (
         <div className="modal-overlay">
           <div className="modal-content">
-            <h2>Simulate Lead Capture</h2>
+            <h2>模拟线索抓取</h2>
             <div className="template-grid">
               {templates.map((template, idx) => (
                 <button
@@ -309,7 +322,7 @@ function App() {
                 >
                   {isSimulating ? (
                     <div className="analyzing">
-                      <span>AI Analyzing</span>
+                      <span>AI 分析中</span>
                       <div className="dot-flashing"></div>
                     </div>
                   ) : template}
@@ -321,7 +334,7 @@ function App() {
               onClick={() => setIsModalOpen(false)}
               disabled={isSimulating}
             >
-              Cancel
+              取消
             </button>
           </div>
         </div>
@@ -331,21 +344,21 @@ function App() {
         <div className="modal-overlay">
           <div className="sourcing-workspace">
             <div className="workspace-header">
-              <h2>Smart Sourcing Workspace</h2>
+              <h2>智能采集工作区</h2>
               <button className="close-workspace" onClick={() => setIsSourcingOpen(false)}>×</button>
             </div>
             
             <div className="workspace-body">
               <div className="input-section">
-                <label>Raw Text Input (Paste comments, chat logs, etc.)</label>
+                <label>原始文本输入（粘贴评论、对话记录等）</label>
                 <textarea 
                   value={rawText}
                   onChange={(e) => setRawText(e.target.value)}
-                  placeholder="Paste text here..."
+                  placeholder="在此粘贴文本..."
                   rows={10}
                 />
                 
-                <label>Source URL (Optional)</label>
+                <label>来源 URL（可选）</label>
                 <input 
                   type="text"
                   value={sourceUrlInput}
@@ -358,13 +371,13 @@ function App() {
                   onClick={handleAnalyze}
                   disabled={isAnalyzing || !rawText.trim()}
                 >
-                  {isAnalyzing ? 'Analyzing...' : 'Analyze'}
+                  {isAnalyzing ? '分析中...' : '开始分析'}
                 </button>
               </div>
 
               {parsedLeads.length > 0 && (
                 <div className="preview-section">
-                  <h3>Found {parsedLeads.length} Potential Leads</h3>
+                  <h3>发现 {parsedLeads.length} 个潜在线索</h3>
                   <div className="parsed-leads-list">
                     {parsedLeads.map((lead, idx) => (
                       <div key={idx} className="parsed-lead-item">
@@ -385,7 +398,7 @@ function App() {
                     onClick={handleSaveBulk}
                     disabled={isSaving}
                   >
-                    {isSaving ? 'Saving...' : 'Confirm and Save All'}
+                    {isSaving ? '保存中...' : '确认并全部保存'}
                   </button>
                 </div>
               )}
@@ -455,7 +468,7 @@ function LeadDetailSidebar({ lead, onClose, onUpdate }: { lead: Lead, onClose: (
         <button className="sidebar-close" onClick={onClose}>×</button>
         
         <div className="sidebar-header">
-          <h2>Lead Details</h2>
+          <h2>线索详情</h2>
           <div className="sidebar-lead-profile">
             <div className="profile-avatar">
               {lead.nickname.charAt(0)}
@@ -472,43 +485,43 @@ function LeadDetailSidebar({ lead, onClose, onUpdate }: { lead: Lead, onClose: (
 
         <div className="sidebar-scrollable">
           <div className="sidebar-section">
-            <h4 className="section-title">Status Management</h4>
+            <h4 className="section-title">状态管理</h4>
             <select 
               className="status-select" 
               value={lead.status} 
               onChange={(e) => handleStatusChange(e.target.value)}
               disabled={isUpdating}
             >
-              <option value="NEW">NEW</option>
-              <option value="CONTACTED">CONTACTED</option>
-              <option value="IN_PROGRESS">IN_PROGRESS</option>
-              <option value="CONVERTED">CONVERTED</option>
-              <option value="LOST">LOST</option>
+              <option value="NEW">新线索</option>
+              <option value="CONTACTED">已联系</option>
+              <option value="IN_PROGRESS">跟进中</option>
+              <option value="CONVERTED">已成交</option>
+              <option value="LOST">已流失</option>
             </select>
           </div>
 
           <div className="sidebar-section">
-            <h4 className="section-title">Conversation Evidence</h4>
+            <h4 className="section-title">对话凭证</h4>
             <div className="evidence-bubble">
-              <p>{lead.rawContent || "No original content available."}</p>
+              <p>{lead.rawContent || "无原始内容。"}</p>
             </div>
           </div>
 
           <div className="sidebar-section">
-            <h4 className="section-title">AI Insights</h4>
+            <h4 className="section-title">AI 洞察</h4>
             <div className="insights-card">
               <div className="insight-row">
-                <span className="insight-label">Intent Score</span>
+                <span className="insight-label">意向评分</span>
                 <span className="insight-value score-high">{lead.intentScore} / 100</span>
               </div>
               <div className="insight-explanation">
                 {lead.intentScore > 80 
-                  ? "Highly likely to convert. Expressed direct interest in purchasing or visiting."
-                  : "Moderate interest. Asking clarifying questions about products."}
+                  ? "成交可能性极高。表达了直接的购买意向或到店访问意愿。"
+                  : "中等意向。正在询问有关产品的详细信息。"}
               </div>
               {foundKeywords.length > 0 && (
                 <div className="detected-keywords">
-                  <p className="mini-label">Detected Keywords</p>
+                  <p className="mini-label">检测到的关键词</p>
                   <div className="keyword-chips">
                     {foundKeywords.map(k => (
                       <span key={k} className="keyword-chip">{k}</span>
@@ -520,11 +533,11 @@ function LeadDetailSidebar({ lead, onClose, onUpdate }: { lead: Lead, onClose: (
           </div>
 
           <div className="sidebar-section">
-            <h4 className="section-title">Internal Notes</h4>
+            <h4 className="section-title">内部备注</h4>
             <div className="notes-input-group">
               <textarea 
                 className="note-textarea"
-                placeholder="Add a follow-up note..."
+                placeholder="添加跟进备注..."
                 value={newNote}
                 onChange={(e) => setNewNote(e.target.value)}
                 disabled={isUpdating}
@@ -534,7 +547,7 @@ function LeadDetailSidebar({ lead, onClose, onUpdate }: { lead: Lead, onClose: (
                 onClick={handleAddNote}
                 disabled={isUpdating || !newNote.trim()}
               >
-                Add Note
+                添加备注
               </button>
             </div>
 
@@ -550,20 +563,20 @@ function LeadDetailSidebar({ lead, onClose, onUpdate }: { lead: Lead, onClose: (
                   </div>
                 ))
               ) : (
-                <p className="no-notes">No notes yet.</p>
+                <p className="no-notes">暂无备注。</p>
               )}
             </div>
           </div>
 
           <div className="sidebar-section">
-            <h4 className="section-title">Source</h4>
+            <h4 className="section-title">来源</h4>
             {lead.sourceUrl ? (
               <a href={lead.sourceUrl} target="_blank" rel="noopener noreferrer" className="sidebar-source-link">
-                View Original Post on {lead.platform}
+                在 {lead.platform} 上查看原文
                 <span className="external-icon">↗</span>
               </a>
             ) : (
-              <p className="no-source">No source URL provided.</p>
+              <p className="no-source">未提供来源 URL。</p>
             )}
           </div>
         </div>
@@ -590,8 +603,8 @@ function Dashboard() {
     fetchStats()
   }, [])
 
-  if (loading) return <div className="loading">Loading dashboard...</div>
-  if (!stats) return <div className="error-msg">Failed to load stats</div>
+  if (loading) return <div className="loading">加载看板中...</div>
+  if (!stats) return <div className="error-msg">加载统计数据失败</div>
 
   const topStyles = Object.entries(stats.styleCounts)
     .sort((a: any, b: any) => b[1] - a[1])
@@ -603,24 +616,24 @@ function Dashboard() {
     <div className="dashboard-container">
       <div className="stats-grid">
         <div className="stat-card">
-          <div className="stat-label">Total Leads</div>
+          <div className="stat-label">线索总数</div>
           <div className="stat-value">{stats.totalLeads}</div>
         </div>
         <div className="stat-card">
-          <div className="stat-label">Avg. Intent Score</div>
+          <div className="stat-label">平均意向评分</div>
           <div className="stat-value">{stats.averageIntentScore}</div>
         </div>
         <div className="stat-card">
-          <div className="stat-label">High Intent Rate</div>
+          <div className="stat-label">高意向率</div>
           <div className="stat-value">
-            {Math.round((stats.statusCounts['INTERESTED'] || 0) / stats.totalLeads * 100) || 0}%
+            {Math.round((stats.statusCounts['CONVERTED'] || 0 + stats.statusCounts['IN_PROGRESS'] || 0) / stats.totalLeads * 100) || 0}%
           </div>
         </div>
       </div>
 
       <div className="charts-container">
         <div className="chart-box style-popularity">
-          <h3>Style Popularity</h3>
+          <h3>风格热度</h3>
           <div className="bar-chart">
             {topStyles.map(([style, count]: any) => (
               <div key={style} className="bar-item">
@@ -638,7 +651,7 @@ function Dashboard() {
         </div>
 
         <div className="chart-box platform-dist">
-          <h3>Platform Distribution</h3>
+          <h3>平台分布</h3>
           <div className="platform-list">
             {platforms.map(([platform, count]: any) => (
               <div key={platform} className="platform-item">

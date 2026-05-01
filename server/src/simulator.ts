@@ -15,7 +15,7 @@ export function analyzeText(text: string) {
   if (text.includes("预约") || text.includes("参观")) intentScore += 20;
 
   const randomSuffix = Math.floor(Math.random() * 9000) + 1000;
-  const nickname = `User_${randomSuffix}`;
+  const nickname = `用户_${randomSuffix}`;
 
   return { intentScore, tags, nickname };
 }
