@@ -626,7 +626,7 @@ function Dashboard() {
         <div className="stat-card">
           <div className="stat-label">高意向率</div>
           <div className="stat-value">
-            {Math.round((stats.statusCounts['CONVERTED'] || 0 + stats.statusCounts['IN_PROGRESS'] || 0) / stats.totalLeads * 100) || 0}%
+            {Math.round(((stats.statusCounts['CONVERTED'] || 0) + (stats.statusCounts['IN_PROGRESS'] || 0)) / stats.totalLeads * 100) || 0}%
           </div>
         </div>
       </div>
