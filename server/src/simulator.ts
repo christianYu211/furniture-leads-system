@@ -19,3 +19,32 @@ export function analyzeText(text: string) {
 
   return { intentScore, tags, nickname };
 }
+
+export function batchParse(text: string) {
+  const pattern = /^(.+?)[:：]\s*(.+)$/gm;
+  const matches = Array.from(text.matchAll(pattern));
+
+  if (matches.length > 0) {
+    return matches.map(match => {
+      const nickname = match[1].trim();
+      const content = match[2].trim();
+      const analysis = analyzeText(content);
+      return {
+        ...analysis,
+        nickname,
+        rawContent: content
+      };
+    });
+  } else {
+    return text.split('\n')
+      .map(line => line.trim())
+      .filter(line => line.length > 0)
+      .map(line => {
+        const analysis = analyzeText(line);
+        return {
+          ...analysis,
+          rawContent: line
+        };
+      });
+  }
+}

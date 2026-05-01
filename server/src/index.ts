@@ -2,7 +2,7 @@ import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import { prisma } from './db';
-import { analyzeText } from './simulator';
+import { analyzeText, batchParse } from './simulator';
 
 dotenv.config();
 
@@ -76,6 +76,44 @@ app.post('/api/leads/simulate', async (req, res, next) => {
       },
     });
     res.status(201).json(lead);
+  } catch (error) {
+    next(error);
+  }
+});
+
+// POST /api/leads/parse: parse text into potential leads
+app.post('/api/leads/parse', (req, res) => {
+  const { text } = req.body;
+  if (!text) {
+    return res.status(400).json({ error: 'Text is required' });
+  }
+  const results = batchParse(text);
+  res.json(results);
+});
+
+// POST /api/leads/bulk: save multiple leads
+app.post('/api/leads/bulk', async (req, res, next) => {
+  const { leads, sourceUrl } = req.body;
+  if (!Array.isArray(leads)) {
+    return res.status(400).json({ error: 'Leads array is required' });
+  }
+
+  try {
+    const data = leads.map((l: any) => ({
+      platform: l.platform || 'BULK_IMPORT',
+      externalId: l.externalId,
+      nickname: l.nickname,
+      intentScore: l.intentScore || 0,
+      tags: typeof l.tags === 'string' ? l.tags : JSON.stringify(l.tags || []),
+      status: l.status || 'NEW',
+      sourceUrl: sourceUrl || l.sourceUrl,
+      rawContent: l.rawContent,
+    }));
+
+    const result = await prisma.lead.createMany({
+      data,
+    });
+    res.status(201).json({ count: result.count });
   } catch (error) {
     next(error);
   }
