@@ -9,7 +9,9 @@ interface Lead {
   platform: string
   nickname: string
   intentScore: number
-  status: LeadStatus
+  tags: string
+  status: string
+  createdAt: string
 }
 
 function App() {
@@ -34,19 +36,53 @@ function App() {
     fetchLeads()
   }, [])
 
-  const getStatusClass = (status: LeadStatus) => {
+  const getStatusClass = (status: string) => {
     switch (status) {
       case 'NEW': return 'status-new'
       case 'CONTACTED': return 'status-contacted'
+      case 'INTERESTED': return 'status-interested'
       default: return 'status-interested'
     }
+  }
+
+  const getPlatformColor = (platform: string) => {
+    return platform === '小红书' ? '#ff2442' : '#fe2c55' // Red for XHS, TikTok Red for Douyin
+  }
+
+  const getIntentColor = (score: number) => {
+    if (score >= 90) return 'rgba(107, 78, 113, 0.9)' // Darkest
+    if (score >= 80) return 'rgba(107, 78, 113, 0.7)'
+    if (score >= 60) return 'rgba(107, 78, 113, 0.5)'
+    return 'rgba(107, 78, 113, 0.3)' // Lightest
+  }
+
+  const formatTags = (tagsJson: string) => {
+    try {
+      return JSON.parse(tagsJson) as string[]
+    } catch (e) {
+      return []
+    }
+  }
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('zh-CN', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit'
+    })
   }
 
   if (loading) return <div className="loading">Loading...</div>
 
   return (
     <div className="app-container">
-      <h1>Furniture Leads Management</h1>
+      <header className="header">
+        <h1>Furniture Leads Management</h1>
+        <p className="subtitle">High-intent social media leads for custom furniture</p>
+      </header>
+
       {error && <div className="error-msg">Error: {error}</div>}
       
       <div className="lead-grid">
@@ -54,23 +90,37 @@ function App() {
           leads.map((lead) => (
             <div key={lead.id} className="lead-card">
               <div className="lead-header">
-                <div>
-                  <h3 className="nickname">{lead.nickname}</h3>
-                  <span className="platform">{lead.platform}</span>
+                <div className="platform-info">
+                  <span 
+                    className="platform-dot" 
+                    style={{ backgroundColor: getPlatformColor(lead.platform) }}
+                  ></span>
+                  <span className="platform-name">{lead.platform}</span>
                 </div>
-                <span className={`status-badge ${getStatusClass(lead.status)}`}>
+                <div 
+                  className="intent-badge"
+                  style={{ backgroundColor: getIntentColor(lead.intentScore) }}
+                >
+                  {lead.intentScore}
+                </div>
+              </div>
+
+              <div className="lead-content">
+                <h3 className="nickname">{lead.nickname}</h3>
+                
+                <div className="tags-container">
+                  {formatTags(lead.tags).map((tag, idx) => (
+                    <span key={idx} className="tag-pill">{tag}</span>
+                  ))}
+                </div>
+
+                <div className={`status-pill ${getStatusClass(lead.status)}`}>
                   {lead.status}
-                </span>
+                </div>
               </div>
               
-              <div className="intent-score">
-                <span>Intent: {lead.intentScore}%</span>
-                <div className="score-bar">
-                  <div 
-                    className="score-fill" 
-                    style={{ width: `${lead.intentScore}%` }}
-                  ></div>
-                </div>
+              <div className="lead-footer">
+                <span className="created-at">{formatDate(lead.createdAt)}</span>
               </div>
             </div>
           ))
