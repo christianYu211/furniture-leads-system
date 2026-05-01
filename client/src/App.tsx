@@ -16,6 +16,7 @@ interface Lead {
 }
 
 function App() {
+  const [view, setView] = useState<'leads' | 'dashboard'>('leads')
   const [leads, setLeads] = useState<Lead[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -175,6 +176,22 @@ function App() {
       <header className="header">
         <h1>Furniture Leads Management</h1>
         <p className="subtitle">High-intent social media leads for custom furniture</p>
+        
+        <nav className="view-toggle">
+          <button 
+            className={`toggle-btn ${view === 'leads' ? 'active' : ''}`}
+            onClick={() => setView('leads')}
+          >
+            Leads
+          </button>
+          <button 
+            className={`toggle-btn ${view === 'dashboard' ? 'active' : ''}`}
+            onClick={() => setView('dashboard')}
+          >
+            Dashboard
+          </button>
+        </nav>
+
         <div className="header-actions">
           <button 
             className="smart-sourcing-btn"
@@ -193,62 +210,66 @@ function App() {
 
       {error && <div className="error-msg">Error: {error}</div>}
       
-      <div className="lead-grid">
-        {leads.length > 0 ? (
-          leads.map((lead) => (
-            <div 
-              key={lead.id} 
-              className={`lead-card ${newlyAddedId === lead.id ? 'new-lead' : ''}`}
-            >
-              <div className="lead-header">
-                <div className="platform-info">
-                  <span 
-                    className="platform-dot" 
-                    style={{ backgroundColor: getPlatformColor(lead.platform) }}
-                  ></span>
-                  <span className="platform-name">{lead.platform}</span>
-                </div>
-                <div 
-                  className="intent-badge"
-                  style={{ backgroundColor: getIntentColor(lead.intentScore) }}
-                >
-                  {lead.intentScore}
-                </div>
-              </div>
-
-              <div className="lead-content">
-                <h3 className="nickname">{lead.nickname}</h3>
-                
-                <div className="tags-container">
-                  {formatTags(lead.tags).map((tag, idx) => (
-                    <span key={idx} className="tag-pill">{tag}</span>
-                  ))}
-                </div>
-
-                <div className={`status-pill ${getStatusClass(lead.status)}`}>
-                  {lead.status}
-                </div>
-              </div>
-              
-              <div className="lead-footer">
-                <span className="created-at">{formatDate(lead.createdAt)}</span>
-                {lead.sourceUrl && (
-                  <a 
-                    href={lead.sourceUrl} 
-                    target="_blank" 
-                    rel="noopener noreferrer" 
-                    className="source-link"
+      {view === 'leads' ? (
+        <div className="lead-grid">
+          {leads.length > 0 ? (
+            leads.map((lead) => (
+              <div 
+                key={lead.id} 
+                className={`lead-card ${newlyAddedId === lead.id ? 'new-lead' : ''}`}
+              >
+                <div className="lead-header">
+                  <div className="platform-info">
+                    <span 
+                      className="platform-dot" 
+                      style={{ backgroundColor: getPlatformColor(lead.platform) }}
+                    ></span>
+                    <span className="platform-name">{lead.platform}</span>
+                  </div>
+                  <div 
+                    className="intent-badge"
+                    style={{ backgroundColor: getIntentColor(lead.intentScore) }}
                   >
-                    Open in Platform
-                  </a>
-                )}
+                    {lead.intentScore}
+                  </div>
+                </div>
+
+                <div className="lead-content">
+                  <h3 className="nickname">{lead.nickname}</h3>
+                  
+                  <div className="tags-container">
+                    {formatTags(lead.tags).map((tag, idx) => (
+                      <span key={idx} className="tag-pill">{tag}</span>
+                    ))}
+                  </div>
+
+                  <div className={`status-pill ${getStatusClass(lead.status)}`}>
+                    {lead.status}
+                  </div>
+                </div>
+                
+                <div className="lead-footer">
+                  <span className="created-at">{formatDate(lead.createdAt)}</span>
+                  {lead.sourceUrl && (
+                    <a 
+                      href={lead.sourceUrl} 
+                      target="_blank" 
+                      rel="noopener noreferrer" 
+                      className="source-link"
+                    >
+                      Open in Platform
+                    </a>
+                  )}
+                </div>
               </div>
-            </div>
-          ))
-        ) : (
-          <div className="no-leads">No leads found</div>
-        )}
-      </div>
+            ))
+          ) : (
+            <div className="no-leads">No leads found</div>
+          )}
+        </div>
+      ) : (
+        <Dashboard />
+      )}
 
       {isModalOpen && (
         <div className="modal-overlay">
@@ -348,6 +369,98 @@ function App() {
           </div>
         </div>
       )}
+    </div>
+  )
+}
+
+function Dashboard() {
+  const [stats, setStats] = useState<any>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        const response = await axios.get('http://localhost:3001/api/leads/stats')
+        setStats(response.data)
+      } catch (err) {
+        console.error('Error fetching stats:', err)
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchStats()
+  }, [])
+
+  if (loading) return <div className="loading">Loading dashboard...</div>
+  if (!stats) return <div className="error-msg">Failed to load stats</div>
+
+  const topStyles = Object.entries(stats.styleCounts)
+    .sort((a: any, b: any) => b[1] - a[1])
+    .slice(0, 5)
+
+  const platforms = Object.entries(stats.platformCounts)
+
+  return (
+    <div className="dashboard-container">
+      <div className="stats-grid">
+        <div className="stat-card">
+          <div className="stat-label">Total Leads</div>
+          <div className="stat-value">{stats.totalLeads}</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Avg. Intent Score</div>
+          <div className="stat-value">{stats.averageIntentScore}</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">High Intent Rate</div>
+          <div className="stat-value">
+            {Math.round((stats.statusCounts['INTERESTED'] || 0) / stats.totalLeads * 100) || 0}%
+          </div>
+        </div>
+      </div>
+
+      <div className="charts-container">
+        <div className="chart-box style-popularity">
+          <h3>Style Popularity</h3>
+          <div className="bar-chart">
+            {topStyles.map(([style, count]: any) => (
+              <div key={style} className="bar-item">
+                <div className="bar-label">{style}</div>
+                <div className="bar-wrapper">
+                  <div 
+                    className="bar-fill" 
+                    style={{ width: `${(count / stats.totalLeads) * 100}%` }}
+                  ></div>
+                </div>
+                <div className="bar-count">{count}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="chart-box platform-dist">
+          <h3>Platform Distribution</h3>
+          <div className="platform-list">
+            {platforms.map(([platform, count]: any) => (
+              <div key={platform} className="platform-item">
+                <div className="platform-header">
+                  <span>{platform}</span>
+                  <span>{Math.round((count / stats.totalLeads) * 100)}%</span>
+                </div>
+                <div className="progress-bar">
+                  <div 
+                    className="progress-fill" 
+                    style={{ 
+                      width: `${(count / stats.totalLeads) * 100}%`,
+                      backgroundColor: platform === '小红书' ? '#ff2442' : '#fe2c55'
+                    }}
+                  ></div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
     </div>
   )
 }
