@@ -15,5 +15,7 @@ model Lead {
   intentScore  Int      @default(0)
   tags         String   @default("[]")
   status       String   @default("NEW")
+  sourceUrl    String?
+  rawContent   String?
   createdAt    DateTime @default(now())
 }
