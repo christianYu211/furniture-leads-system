@@ -318,3 +318,72 @@ h1 {
   from { transform: translateX(100%); opacity: 0; }
   to { transform: translateX(0); opacity: 1; }
 }
+
+@keyframes highlight {
+  0% { background-color: #fff9c4; border-color: #fbc02d; }
+  100% { background-color: var(--card-white); border-color: rgba(178, 162, 146, 0.15); }
+}
+
+.new-lead {
+  animation: highlight 3s ease-out;
+  border-width: 2px !important;
+}
+
+@keyframes pulse {
+  0% { opacity: 1; }
+  50% { opacity: 0.5; }
+  100% { opacity: 1; }
+}
+
+.analyzing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  animation: pulse 1.5s infinite ease-in-out;
+}
+
+.dot-flashing {
+  position: relative;
+  width: 6px;
+  height: 6px;
+  border-radius: 5px;
+  background-color: var(--accent-oak);
+  color: var(--accent-oak);
+  animation: dotFlashing 1s infinite linear alternate;
+  animation-delay: .5s;
+}
+
+.dot-flashing::before, .dot-flashing::after {
+  content: '';
+  display: inline-block;
+  position: absolute;
+  top: 0;
+}
+
+.dot-flashing::before {
+  left: -12px;
+  width: 6px;
+  height: 6px;
+  border-radius: 5px;
+  background-color: var(--accent-oak);
+  color: var(--accent-oak);
+  animation: dotFlashing 1s infinite linear alternate;
+  animation-delay: 0s;
+}
+
+.dot-flashing::after {
+  left: 12px;
+  width: 6px;
+  height: 6px;
+  border-radius: 5px;
+  background-color: var(--accent-oak);
+  color: var(--accent-oak);
+  animation: dotFlashing 1s infinite linear alternate;
+  animation-delay: 1s;
+}
+
+@keyframes dotFlashing {
+  0% { background-color: var(--accent-oak); }
+  50%, 100% { background-color: #ebe6e0; }
+}

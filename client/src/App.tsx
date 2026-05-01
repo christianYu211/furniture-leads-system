@@ -21,11 +21,23 @@ function App() {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [isSimulating, setIsSimulating] = useState(false)
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
+  const [newlyAddedId, setNewlyAddedId] = useState<string | null>(null)
 
-  const fetchLeads = async () => {
+  const fetchLeads = async (highlightNew = false) => {
     try {
       const response = await axios.get<Lead[]>('http://localhost:3001/api/leads')
-      setLeads(response.data)
+      const newLeads = response.data
+      
+      if (highlightNew && leads.length > 0) {
+        const oldIds = new Set(leads.map(l => l.id))
+        const added = newLeads.find(l => !oldIds.has(l.id))
+        if (added) {
+          setNewlyAddedId(added.id)
+          setTimeout(() => setNewlyAddedId(null), 3000)
+        }
+      }
+
+      setLeads(newLeads)
       setLoading(false)
     } catch (err: any) {
       console.error('Error fetching leads:', err)
@@ -51,7 +63,7 @@ function App() {
         platform: 'Xiaohongshu' 
       })
       
-      await fetchLeads()
+      await fetchLeads(true)
       setIsModalOpen(false)
       setSuccessMsg('Simulation successful! New lead captured.')
       setTimeout(() => setSuccessMsg(null), 3000)
@@ -130,7 +142,10 @@ function App() {
       <div className="lead-grid">
         {leads.length > 0 ? (
           leads.map((lead) => (
-            <div key={lead.id} className="lead-card">
+            <div 
+              key={lead.id} 
+              className={`lead-card ${newlyAddedId === lead.id ? 'new-lead' : ''}`}
+            >
               <div className="lead-header">
                 <div className="platform-info">
                   <span 
@@ -183,7 +198,12 @@ function App() {
                   onClick={() => handleSimulate(template)}
                   disabled={isSimulating}
                 >
-                  {isSimulating ? "AI Analyzing..." : template}
+                  {isSimulating ? (
+                    <div className="analyzing">
+                      <span>AI Analyzing</span>
+                      <div className="dot-flashing"></div>
+                    </div>
+                  ) : template}
                 </button>
               ))}
             </div>
