@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import axios from 'axios'
+import './App.css'
 
 type LeadStatus = 'NEW' | 'CONTACTED' | 'IN_PROGRESS' | 'CONVERTED' | 'LOST'
 
@@ -9,35 +10,6 @@ interface Lead {
   nickname: string
   intentScore: number
   status: LeadStatus
-}
-
-const styles = {
-  container: {
-    padding: '20px',
-    fontFamily: 'sans-serif'
-  },
-  table: {
-    width: '100%',
-    borderCollapse: 'collapse' as const,
-    border: '1px solid #ddd'
-  },
-  th: {
-    backgroundColor: '#f4f4f4',
-    border: '1px solid #ddd',
-    padding: '12px 8px',
-    textAlign: 'left' as const
-  },
-  td: {
-    border: '1px solid #ddd',
-    padding: '12px 8px'
-  },
-  error: {
-    color: 'red',
-    padding: '10px',
-    border: '1px solid red',
-    borderRadius: '4px',
-    marginBottom: '10px'
-  }
 }
 
 function App() {
@@ -62,38 +34,50 @@ function App() {
     fetchLeads()
   }, [])
 
-  if (loading) return <div style={styles.container}>Loading...</div>
+  const getStatusClass = (status: LeadStatus) => {
+    switch (status) {
+      case 'NEW': return 'status-new'
+      case 'CONTACTED': return 'status-contacted'
+      default: return 'status-interested'
+    }
+  }
+
+  if (loading) return <div className="loading">Loading...</div>
 
   return (
-    <div style={styles.container}>
+    <div className="app-container">
       <h1>Furniture Leads Management</h1>
-      {error && <div style={styles.error}>Error: {error}</div>}
-      <table style={styles.table}>
-        <thead>
-          <tr>
-            <th style={styles.th}>Platform</th>
-            <th style={styles.th}>Nickname</th>
-            <th style={styles.th}>Intent Score</th>
-            <th style={styles.th}>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          {leads.length > 0 ? (
-            leads.map((lead) => (
-              <tr key={lead.id}>
-                <td style={styles.td}>{lead.platform}</td>
-                <td style={styles.td}>{lead.nickname}</td>
-                <td style={styles.td}>{lead.intentScore}</td>
-                <td style={styles.td}>{lead.status}</td>
-              </tr>
-            ))
-          ) : (
-            <tr>
-              <td colSpan={4} style={{ ...styles.td, textAlign: 'center' }}>No leads found</td>
-            </tr>
-          )}
-        </tbody>
-      </table>
+      {error && <div className="error-msg">Error: {error}</div>}
+      
+      <div className="lead-grid">
+        {leads.length > 0 ? (
+          leads.map((lead) => (
+            <div key={lead.id} className="lead-card">
+              <div className="lead-header">
+                <div>
+                  <h3 className="nickname">{lead.nickname}</h3>
+                  <span className="platform">{lead.platform}</span>
+                </div>
+                <span className={`status-badge ${getStatusClass(lead.status)}`}>
+                  {lead.status}
+                </span>
+              </div>
+              
+              <div className="intent-score">
+                <span>Intent: {lead.intentScore}%</span>
+                <div className="score-bar">
+                  <div 
+                    className="score-fill" 
+                    style={{ width: `${lead.intentScore}%` }}
+                  ></div>
+                </div>
+              </div>
+            </div>
+          ))
+        ) : (
+          <div className="no-leads">No leads found</div>
+        )}
+      </div>
     </div>
   )
 }
