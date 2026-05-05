@@ -1,0 +1,8 @@
+{
+  "devDependencies": {
+    "@types/node": "^25.6.0",
+    "axios": "^1.15.2",
+    "ts-node": "^10.9.2",
+    "typescript": "^6.0.3"
+  }
+}
